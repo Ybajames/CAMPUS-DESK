@@ -78,5 +78,40 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.call('tickets/IT-1003', 'requester-1', dict(action='status', status='Cancelled'))[0], 200)
         self.assertEqual(self.call('tickets/IT-1003', body=dict(action='status', status='Reviewed'))[0], 400)
 
+    # addition tests: week 13
+    def test_missing_title(self):
+        body = dict(
+            description='No display',
+            building='Hazel Hall',
+            room='201',
+            category='Hardware',
+            urgency='High',
+        )
+
+        code, result = self.call('tickets', 'requester-1', body)
+
+        self.assertEqual(code, 400)
+        self.assertIn('Title is required', result['error'])
+
+    def test_unauthorized_cancel(self):
+        ticket_id = 'IT-1001'
+        before = next(
+            ticket for ticket in server.load()['tickets']
+            if ticket['id'] == ticket_id
+        )
+
+        code, _ = self.call(
+            f'tickets/{ticket_id}',
+            'requester-2',
+            dict(action='status', status='Cancelled'),
+        )
+
+        after = next(
+            ticket for ticket in server.load()['tickets']
+            if ticket['id'] == ticket_id
+        )
+        self.assertEqual(code, 403)
+        self.assertEqual(after['status'], before['status'])
+
 if __name__ == '__main__':
     unittest.main()
